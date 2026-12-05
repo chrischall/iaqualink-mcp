@@ -1,20 +1,18 @@
-import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { describe, it, expect, beforeAll } from 'vitest';
+import { join } from 'node:path';
+import { annotationProblems, checkManifestRoster, listRegisteredTools, type ListedTool } from '@chrischall/mcp-utils/test';
 import { setup } from './support/harness.js';
+import { registrars } from '../src/tools/index.js';
+import { IaqualinkClient } from '../src/client.js';
+import { DEFAULT_TIMING } from '../src/tools/deps.js';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const manifest = JSON.parse(readFileSync(join(ROOT, 'manifest.json'), 'utf8')) as {
-  tools: Array<{ name: string; description: string }>;
-};
+const ROOT = join(import.meta.dirname, '..');
 
-async function served() {
-  const { h } = await setup();
-  const { tools } = await h.client.listTools();
-  await h.close();
-  return tools;
-}
+let tools: ListedTool[];
+beforeAll(async () => {
+  const deps = { client: new IaqualinkClient({ env: {} }), timing: DEFAULT_TIMING };
+  tools = await listRegisteredTools(registrars.map((r) => (s: Parameters<typeof r>[0]) => r(s, deps)));
+});
 
 const EXPECTED = [
   'iaqualink_add_schedule',
@@ -39,47 +37,39 @@ const EXPECTED = [
 ];
 
 describe('tool roster', () => {
-  it('registers exactly the expected tools', async () => {
-    expect((await served()).map((t) => t.name).sort()).toEqual(EXPECTED);
+  it('registers exactly the expected tools', () => {
+    expect(tools.map((t) => t.name).sort()).toEqual(EXPECTED);
   });
 
-  it('manifest.json lists the same tools, in both directions, each with a description', async () => {
-    const names = (await served()).map((t) => t.name).sort();
-    expect(manifest.tools.map((t) => t.name).sort()).toEqual(names);
-    for (const t of manifest.tools) expect(t.description.trim().length).toBeGreaterThan(10);
+  it('manifest.json (and the README) list the same tools, in both directions, each with a description', () => {
+    expect(checkManifestRoster({ root: ROOT, registered: tools, readme: true, prefix: 'iaqualink' })).toEqual([]);
   });
 
-  it('every write takes a confirmToken and says how the confirmation works', async () => {
-    for (const t of await served()) {
+  it('every write takes a confirmToken and says how the confirmation works', () => {
+    for (const t of tools) {
       if (t.annotations?.readOnlyHint !== false) continue;
-      expect(Object.keys((t.inputSchema as { properties: object }).properties)).toContain('confirmToken');
-      expect(t.description).toMatch(/confirmToken/);
+      expect(Object.keys(t.inputSchema?.properties ?? {}), t.name).toContain('confirmToken');
+      expect(t.description, t.name).toMatch(/confirmToken/);
     }
+  });
+
+  it('the in-process harness serves the same roster', async () => {
+    const { h } = await setup();
+    expect((await h.listTools()).map((t) => t.name).sort()).toEqual(EXPECTED);
+    await h.close();
   });
 });
 
 describe('tool annotations', () => {
-  it('sets an explicit boolean readOnlyHint and openWorldHint on every tool', async () => {
-    for (const t of await served()) {
-      expect(typeof t.annotations?.readOnlyHint, t.name).toBe('boolean');
-      expect(t.annotations?.openWorldHint, t.name).toBe(true);
-    }
+  it('follow the fleet annotation rules', () => {
+    expect(annotationProblems(tools)).toEqual([]);
   });
 
-  it('sets an explicit boolean destructiveHint on every write (silence would publish as destructive)', async () => {
-    const undeclared = (await served())
-      .filter((t) => t.annotations?.readOnlyHint === false && typeof t.annotations?.destructiveHint !== 'boolean')
-      .map((t) => t.name);
-    expect(undeclared).toEqual([]);
+  it('every tool reaches the outside world', () => {
+    for (const t of tools) expect(t.annotations?.openWorldHint, t.name).toBe(true);
   });
 
-  it('never lets a read claim to be destructive', async () => {
-    const bad = (await served()).filter((t) => t.annotations?.readOnlyHint === true && t.annotations?.destructiveHint === true);
-    expect(bad).toEqual([]);
-  });
-
-  it('holds the read and destructive sets at their decided sizes', async () => {
-    const tools = await served();
+  it('holds the read and destructive sets at their decided sizes', () => {
     expect(tools.filter((t) => t.annotations?.readOnlyHint === true).map((t) => t.name).sort()).toEqual([
       'iaqualink_check_panel',
       'iaqualink_get_status',

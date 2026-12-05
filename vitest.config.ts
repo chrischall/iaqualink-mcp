@@ -1,18 +1,9 @@
-import { defineConfig } from 'vitest/config';
+import { defineFleetConfig } from '@chrischall/mcp-utils/test/vitest';
 
-export default defineConfig({
-  test: {
-    // The server-boot test spawns the built artifacts; give it room.
-    testTimeout: 30_000,
-    coverage: {
-      provider: 'v8',
-      reporter: ['text', 'html'],
-      include: ['src/**/*.ts'],
-      // index.ts is the stdio bootstrap — exercised end-to-end by
-      // tests/server-boot.test.ts against the built artifacts, which v8
-      // coverage of the in-process suite cannot see.
-      exclude: ['src/index.ts'],
-      thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 },
-    },
-  },
+export default defineFleetConfig({
+  // index.ts (the stdio bootstrap) is outside coverage100; tests/server-boot.test.ts
+  // exercises it end-to-end against the built artifacts.
+  coverage100: true,
+  // The server-boot test spawns the built artifacts; give it room.
+  test: { testTimeout: 30_000 },
 });

@@ -19,7 +19,7 @@
  * caller that does not validate against the schema may still send the serial.
  */
 import { z } from 'zod';
-import { McpToolError } from '@chrischall/mcp-utils';
+import { McpToolError, withTimeoutOr } from '@chrischall/mcp-utils';
 import { SUPPORTED_TYPES, type IaqualinkClient } from '../client.js';
 import type { Deps } from './deps.js';
 
@@ -46,25 +46,15 @@ export async function loadSystemLabels(
   client: Pick<IaqualinkClient, 'listSystems'>,
   deadlineMs = SYSTEM_LABELS_DEADLINE_MS,
 ): Promise<SystemLabel[] | undefined> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const list = await Promise.race([
-      client.listSystems(),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error('listing timed out')), deadlineMs);
-      }),
-    ]);
-    const supported = list.filter((d) => (SUPPORTED_TYPES as readonly string[]).includes(d.device_type));
-    if (supported.length === 0) return undefined;
-    const named = supported.map((d) => ({ name: d.name?.trim() || d.serial_number, serial: d.serial_number }));
-    const count = new Map<string, number>();
-    for (const n of named) count.set(normal(n.name), (count.get(normal(n.name)) ?? 0) + 1);
-    return named.map((n) => ({ label: count.get(normal(n.name))! > 1 ? `${n.name} (${n.serial})` : n.name, serial: n.serial }));
-  } catch {
-    return undefined;
-  } finally {
-    clearTimeout(timer);
-  }
+  // A listing that rejects or misses the deadline publishes no enum.
+  const list = await withTimeoutOr(client.listSystems(), deadlineMs, undefined);
+  if (!list) return undefined;
+  const supported = list.filter((d) => (SUPPORTED_TYPES as readonly string[]).includes(d.device_type));
+  if (supported.length === 0) return undefined;
+  const named = supported.map((d) => ({ name: d.name?.trim() || d.serial_number, serial: d.serial_number }));
+  const count = new Map<string, number>();
+  for (const n of named) count.set(normal(n.name), (count.get(normal(n.name)) ?? 0) + 1);
+  return named.map((n) => ({ label: count.get(normal(n.name))! > 1 ? `${n.name} (${n.serial})` : n.name, serial: n.serial }));
 }
 
 /** The `serial` argument: an enum of labels when they were listed, else the plain serial shape. */

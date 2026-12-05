@@ -1,4 +1,4 @@
-import { createTestHarness, parseToolResult } from '@chrischall/mcp-utils/test';
+import { createTestHarness, parseToolResult, textOf } from '@chrischall/mcp-utils/test';
 import { IaqualinkClient } from '../../src/client.js';
 import { registrars } from '../../src/tools/index.js';
 import type { Deps } from '../../src/tools/deps.js';
@@ -33,7 +33,7 @@ export async function setup(opts: { client?: IaqualinkClient; server?: FakeIaqua
   const fail = async (name: string, args: Record<string, unknown> = {}): Promise<string> => {
     const res = await h.callTool(name, args);
     if (!res.isError) throw new Error(`${name} unexpectedly succeeded: ${JSON.stringify(res.content)}`);
-    return (res.content as Array<{ text: string }>).map((c) => c.text).join('\n');
+    return textOf(res);
   };
   /** Drive the two-phase confirm flow: preview, then the token call. */
   const confirmed = async (name: string, args: Record<string, unknown>) => {

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { expectMintHintContract, mintHintReport, type ListedTool } from '@chrischall/mcp-utils/test';
 import { setup } from './support/harness.js';
 
 type Listed = { name: string; inputSchema: { properties: Record<string, any> }; _meta?: { mint?: Record<string, any> } };
@@ -10,35 +11,35 @@ async function served(opts: Parameters<typeof setup>[0] = {}): Promise<Listed[]>
   return tools as Listed[];
 }
 
-const DOMAINS = ['school', 'home', 'work', 'family', 'health', 'money', 'travel', 'food'];
-const INTENTS = ['whats-new', 'whats-due', 'whats-on', 'lookup', 'turn-on-off', 'send', 'change', 'other'];
 const SWITCH_ALIASES = ['hot tub', 'spa', 'pool', 'heater', 'jets', 'lights'];
 
 describe('_meta.mint hints', () => {
-  it('every tool this server registers itself carries a hint in the contract’s shape', async () => {
-    for (const t of await served()) {
-      if (t.name === 'iaqualink_healthcheck') continue; // registered by mcp-utils, which takes no _meta
-      const m = t._meta?.mint;
-      expect(m, t.name).toBeDefined();
-      expect(Object.keys(m!).every((k) => ['domain', 'intent', 'canonical', 'subject', 'when', 'aliases'].includes(k)), t.name).toBe(true);
-      expect(DOMAINS).toContain(m!.domain);
-      expect(m!.domain, t.name).toBe('home');
-      expect(INTENTS).toContain(m!.intent);
-      if (m!.aliases) {
-        expect(m!.aliases.length).toBeLessThanOrEqual(8);
-        for (const a of m!.aliases) {
-          expect(a.length).toBeLessThanOrEqual(40);
-          expect(a).toBe(a.toLowerCase());
-        }
-      }
-      if (m!.subject) expect(t.inputSchema.properties, t.name).toHaveProperty(m!.subject);
-    }
+  it('every tool carries a hint that meets the mcp-host contract, all in the home group', async () => {
+    expectMintHintContract((await served()) as unknown as ListedTool[], { prefix: 'iaqualink', domain: 'home' });
   });
 
-  it('marks the reads as lookups', async () => {
+  it('sorts the tools into the decided intents', async () => {
+    const report = mintHintReport((await served()) as unknown as ListedTool[], { prefix: 'iaqualink' });
+    expect(report.canonical).toEqual([]);
+    expect(Object.fromEntries(Object.entries(report.byIntent).map(([k, v]) => [k, [...v].sort()]))).toEqual({
+      lookup: ['iaqualink_check_panel', 'iaqualink_get_status', 'iaqualink_list_onetouch', 'iaqualink_list_pump_speeds', 'iaqualink_list_schedules', 'iaqualink_list_systems'],
+      'turn-on-off': [
+        'iaqualink_set_aux',
+        'iaqualink_set_chlorinator',
+        'iaqualink_set_equipment',
+        'iaqualink_set_light',
+        'iaqualink_set_onetouch',
+        'iaqualink_set_pump_speed',
+        'iaqualink_set_pump_speed_rpm',
+        'iaqualink_set_schedule',
+        'iaqualink_set_temperature',
+      ],
+      change: ['iaqualink_add_schedule', 'iaqualink_delete_schedule', 'iaqualink_edit_schedule'],
+    });
+  });
+
+  it('a system read names its serial as the subject', async () => {
     const tools = await served();
-    const reads = ['iaqualink_list_systems', 'iaqualink_get_status', 'iaqualink_list_schedules', 'iaqualink_list_onetouch', 'iaqualink_list_pump_speeds', 'iaqualink_check_panel'];
-    for (const name of reads) expect(tools.find((t) => t.name === name)?._meta?.mint?.intent, name).toBe('lookup');
     expect(tools.find((t) => t.name === 'iaqualink_get_status')?._meta?.mint?.subject).toBe('serial');
   });
 
