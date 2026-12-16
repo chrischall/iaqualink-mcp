@@ -80,7 +80,7 @@ export function registerOneTouchTools(server: McpServer, deps: Deps): void {
       const gate = await confirmWrite(ctx, {
         tool: 'iaqualink_set_onetouch',
         action: 'iaqualink.onetouch.set',
-        summary: `Turn the "${scene.label}" OneTouch scene ${on ? 'on' : 'off'} on ${serial}`,
+        summary: `Turn the "${scene.label}" OneTouch scene ${on ? 'on' : 'off'}`,
         account: client.account,
         target: `${serial}:onetouch_${scene.index + 1}`,
         revision: JSON.stringify(scene.on),

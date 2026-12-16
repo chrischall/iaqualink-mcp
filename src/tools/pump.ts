@@ -86,7 +86,7 @@ export function registerPumpTools(server: McpServer, deps: Deps): void {
       const gate = await confirmWrite(ctx, {
         tool: 'iaqualink_set_pump_speed',
         action: 'iaqualink.pump_speed.select',
-        summary: `Run the pump at "${target.label}" (${target.rpm} rpm) on ${serial}`,
+        summary: `Run the pump at "${target.label}" (${target.rpm} rpm)`,
         account: client.account,
         target: `${serial}:vsp`,
         revision: revisionOf(before),
@@ -131,7 +131,7 @@ export function registerPumpTools(server: McpServer, deps: Deps): void {
       const gate = await confirmWrite(ctx, {
         tool: 'iaqualink_set_pump_speed_rpm',
         action: 'iaqualink.pump_speed.rpm',
-        summary: `Set the "${target.label}" pump speed to ${rpm} rpm (now ${target.rpm}) on ${serial}`,
+        summary: `Set the "${target.label}" pump speed to ${rpm} rpm (now ${target.rpm})`,
         account: client.account,
         target: `${serial}:vsp:${target.index}`,
         revision: revisionOf(before),

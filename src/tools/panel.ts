@@ -162,7 +162,7 @@ export function registerPanelTools(server: McpServer, deps: Deps): void {
       return gateAndRun(ctx, serial, {
         tool: 'iaqualink_add_schedule',
         action: 'iaqualink.panel_schedule.add',
-        summary: `Add "${circuit.trim()}" ${add.display.start}–${add.display.stop} ${days} to ${serial}’s panel schedule`,
+        summary: `Add "${circuit.trim()}" ${add.display.start}–${add.display.stop} ${days} to the panel schedule`,
         target: 'schedule',
         args: { serial, circuit, start, stop, days },
         confirmToken,
@@ -205,7 +205,7 @@ export function registerPanelTools(server: McpServer, deps: Deps): void {
       return gateAndRun(ctx, serial, {
         tool: 'iaqualink_edit_schedule',
         action: 'iaqualink.panel_schedule.edit',
-        summary: `Change "${hit.circuit}" ${hit.display.start}–${hit.display.stop} ${hit.days} to ${next.display.start}–${next.display.stop} ${next.days} on ${serial}’s panel`,
+        summary: `Change "${hit.circuit}" ${hit.display.start}–${hit.display.stop} ${hit.days} to ${next.display.start}–${next.display.stop} ${next.days} on the panel`,
         target: `p${page}r${row}`,
         args: { serial, page, row, circuit, start, stop, days, newStart, newStop, newDays },
         confirmToken,
@@ -242,7 +242,7 @@ export function registerPanelTools(server: McpServer, deps: Deps): void {
       return gateAndRun(ctx, serial, {
         tool: 'iaqualink_delete_schedule',
         action: 'iaqualink.panel_schedule.delete',
-        summary: `Delete "${hit.circuit}" ${hit.display.start}–${hit.display.stop} ${hit.days} from ${serial}’s panel schedule`,
+        summary: `Delete "${hit.circuit}" ${hit.display.start}–${hit.display.stop} ${hit.days} from the panel schedule`,
         target: `p${page}r${row}`,
         args: { serial, page, row, circuit, start, stop, days },
         confirmToken,
