@@ -23,6 +23,34 @@ describe('confirmation gate', () => {
     expect(sets(server)).toEqual(['set_pool_pump']);
   });
 
+  // Voice clients read the summary aloud, so it names the equipment and never the
+  // serial; the preview's `system` still says which system a write goes to.
+  const cleaner = { page: 1, row: 2, circuit: 'Cleaner', start: '08:00', stop: '08:30', days: 'Wkends' };
+  it.each<[string, string, Record<string, unknown>, string]>([
+    ['iaqualink_set_equipment', 'IAQ123', { equipment: 'pool_pump', on: false }, 'Turn pool pump off'],
+    ['iaqualink_set_aux', 'IAQ123', { aux: '1', on: true }, 'Turn Cleaner (aux 1) on'],
+    ['iaqualink_set_aux', 'EXO456', { aux: '2', on: true }, 'Turn aux 2 on'],
+    ['iaqualink_set_light', 'IAQ123', { aux: 'spa light', brightness: 50 }, 'Set Spa Light (aux 3) to 50%'],
+    ['iaqualink_set_light', 'IAQ123', { aux: '2', effect: 'sky blue' }, 'Set Pool Light (aux 2) to "Sky Blue"'],
+    ['iaqualink_set_temperature', 'IAQ123', { pool: 86, spa: 100 }, 'Set pool to 86°F and spa to 100°F'],
+    ['iaqualink_set_temperature', 'EXO456', { pool: 30 }, 'Set the pool heating set point to 30°C'],
+    ['iaqualink_set_chlorinator', 'EXO456', { percent: 60 }, 'Set the chlorinator output to 60%'],
+    ['iaqualink_set_onetouch', 'IAQ123', { onetouch: 'spa mode', on: true }, 'Turn the "Spa Mode" OneTouch scene on'],
+    ['iaqualink_set_pump_speed', 'IAQ123', { speed: 'spa' }, 'Run the pump at "Spa" (3450 rpm)'],
+    ['iaqualink_set_pump_speed_rpm', 'IAQ123', { speed: 'Speed4', rpm: 2400 }, 'Set the "Speed4" pump speed to 2400 rpm (now 2750)'],
+    ['iaqualink_add_schedule', 'IAQ123', { circuit: 'Spa', start: '09:00', stop: '10:00', days: 'All' }, 'Add "Spa" 9:00 AM–10:00 AM All to the panel schedule'],
+    ['iaqualink_edit_schedule', 'IAQ123', { ...cleaner, newStop: '09:00' }, 'Change "Cleaner" 8:00 AM–8:30 AM Wkends to 8:00 AM–9:00 AM Wkends on the panel'],
+    ['iaqualink_delete_schedule', 'IAQ123', cleaner, 'Delete "Cleaner" 8:00 AM–8:30 AM Wkends from the panel schedule'],
+    ['iaqualink_set_schedule', 'EXO456', { schedule: 'sch3', start: '08:00', stop: '19:00' }, 'Run Filter Pump 1 (sch3) 08:00–19:00'],
+    ['iaqualink_set_schedule', 'EXO456', { schedule: 'sch1', enabled: false }, 'Disable Salt Water Chlorinator 1 (sch1)'],
+  ])('%s on %s %j asks without the serial, which the preview carries', async (tool, serial, args, summary) => {
+    const { call } = await setup();
+    const asked = await call(tool, { serial, ...args });
+    expect(asked.status).toBe('confirmation-required');
+    expect(asked.preview.action).toBe(summary);
+    expect(asked.preview.system).toBe(serial);
+  });
+
   it('a toggle whose connection drops after sending says the outcome is unknown, and the next read is fresh (fleet-audit#1268)', async () => {
     const { call, fail, server, client } = await setup();
     // A status cache the failed write must not leave stale.

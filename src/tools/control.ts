@@ -193,7 +193,7 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
       const meta = {
         tool: 'iaqualink_set_equipment',
         action: 'iaqualink.equipment.set',
-        summary: `Turn ${equipment.replace(/_/g, ' ')} ${on ? 'on' : 'off'} on ${serial}`,
+        summary: `Turn ${equipment.replace(/_/g, ' ')} ${on ? 'on' : 'off'}`,
         target: equipment,
       };
       let plan: Plan;
@@ -257,7 +257,7 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
         const { command, params } = auxOnOff(a, on);
         plan = {
           ...meta,
-          summary: `Turn ${a.label} (aux ${a.aux}) ${on ? 'on' : 'off'} on ${serial}`,
+          summary: `Turn ${a.label} (aux ${a.aux}) ${on ? 'on' : 'off'}`,
           target: a.name,
           previous: a.on,
           requested: on,
@@ -274,7 +274,7 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
           serial,
           { kind: 'aux', name: a.name, on },
           raw,
-          { ...meta, summary: `Turn aux ${a.aux} ${on ? 'on' : 'off'} on ${serial}`, target: a.name },
+          { ...meta, summary: `Turn aux ${a.aux} ${on ? 'on' : 'off'}`, target: a.name },
           on ? 1 : 0,
           deps,
         );
@@ -325,7 +325,7 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
         const params = { aux: a.aux, light: String(brightness) };
         plan = {
           ...meta,
-          summary: `Set ${a.label} (aux ${a.aux}) to ${brightness}% on ${serial}`,
+          summary: `Set ${a.label} (aux ${a.aux}) to ${brightness}%`,
           previous: a.brightness,
           requested: brightness,
           unchanged: a.brightness === brightness,
@@ -347,7 +347,7 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
         const name = Object.keys(effects)[id];
         plan = {
           ...meta,
-          summary: `Set ${a.label} (aux ${a.aux}) to "${name}" on ${serial}`,
+          summary: `Set ${a.label} (aux ${a.aux}) to "${name}"`,
           previous: { on: a.on },
           requested: { effect: name, on: id > 0 },
           // The current effect is not readable, so an effect change is always sent.
@@ -403,7 +403,7 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
         const previous = pick(home.entries);
         plan = {
           ...meta,
-          summary: `Set ${Object.entries(requested).map(([k, t]) => `${k} to ${t}°${home.unit}`).join(' and ')} on ${serial}`,
+          summary: `Set ${Object.entries(requested).map(([k, t]) => `${k} to ${t}°${home.unit}`).join(' and ')}`,
           previous,
           requested,
           unchanged: same(previous, requested),
@@ -422,7 +422,7 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
           serial,
           { kind: 'set_point', value: pool! },
           raw,
-          { ...meta, summary: `Set the pool heating set point to ${pool}°C on ${serial}` },
+          { ...meta, summary: `Set the pool heating set point to ${pool}°C` },
           pool!,
           deps,
         );
@@ -456,7 +456,7 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
         {
           tool: 'iaqualink_set_chlorinator',
           action: 'iaqualink.chlorinator.set',
-          summary: `Set the chlorinator output to ${percent}% on ${serial}`,
+          summary: `Set the chlorinator output to ${percent}%`,
           target: 'swc',
           note: 'This write shape is inferred, not taken from iaqualink-py; trust it only if the re-read confirms it.',
         },

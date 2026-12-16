@@ -241,8 +241,8 @@ export function registerScheduleTools(server: McpServer, deps: Deps): void {
         tool: 'iaqualink_set_schedule',
         action: 'iaqualink.schedule.set',
         summary: next.enabled
-          ? `Run ${s.device ?? s.id} (${s.id}) ${next.start}–${next.stop}${rpm !== undefined ? ` at ${rpm} rpm` : ''} on ${serial}`
-          : `Disable ${s.device ?? s.id} (${s.id}) on ${serial}`,
+          ? `Run ${s.device ?? s.id} (${s.id}) ${next.start}–${next.stop}${rpm !== undefined ? ` at ${rpm} rpm` : ''}`
+          : `Disable ${s.device ?? s.id} (${s.id})`,
         target: s.id,
         previous,
         requested,
