@@ -14,10 +14,11 @@
  */
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { CONFIRM_FLOW_SENTENCE, McpToolError, confirmTokenParam, confirmWrite, minifiedResult, toolAnnotations } from '@chrischall/mcp-utils';
+import { CONFIRM_FLOW_SENTENCE, McpToolError, confirmTokenParam, confirmWrite, minifiedResult, toolAnnotations, writeResult } from '@chrischall/mcp-utils';
 import { readOneTouch, setOneTouch, type PanelScene } from '../rs-panel.js';
 import { withPanel, type WebTouchSession } from '../webtouch.js';
 import { SWITCH_META, SYSTEM_LOOKUP_META } from './hints.js';
+import { switchSpoken } from './spoken.js';
 import { serialArgFor, withSystem } from './systems.js';
 import type { Deps } from './deps.js';
 
@@ -76,7 +77,8 @@ export function registerOneTouchTools(server: McpServer, deps: Deps): void {
         });
       }
       const base = { serial, target: scene.label, requested: on, previous: scene.on };
-      if (scene.on === on) return minifiedResult({ status: 'unchanged', ...base, note: 'Already in the requested state — nothing was pressed.' });
+      const spoken = switchSpoken('iaqua', `The ${scene.label} scene`, on);
+      if (scene.on === on) return writeResult({ status: 'unchanged', spoken: spoken.unchanged, ...base, note: 'Already in the requested state — nothing was pressed.' });
       const gate = await confirmWrite(ctx, {
         tool: 'iaqualink_set_onetouch',
         action: 'iaqualink.onetouch.set',
@@ -92,7 +94,7 @@ export function registerOneTouchTools(server: McpServer, deps: Deps): void {
       if (gate) return gate;
       const after = await panel(serial, (s) => setOneTouch(s, scene.index, on));
       // setOneTouch only returns once the panel shows the scene in the requested state (it throws otherwise).
-      return minifiedResult({ status: 'confirmed', ...base, observed: after.find((s) => s.index === scene.index)!.on, scenes: after.map(show) });
+      return writeResult({ status: 'confirmed', spoken: spoken.confirmed, ...base, observed: after.find((s) => s.index === scene.index)!.on, scenes: after.map(show) });
     }),
   );
 }

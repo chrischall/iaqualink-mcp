@@ -85,7 +85,11 @@ send would flip whatever the state happened to be. It then asks you to confirm
 a `confirmToken`, bound to the state it was planned against), sends, and
 re-reads until the requested value shows up. The result is `confirmed`,
 `unchanged`, or `sent-unconfirmed` with what was observed (eXO applies changes
-asynchronously — check again rather than retrying).
+asynchronously — check again rather than retrying), plus a `spoken` sentence
+that says what the write came to by the equipment's name — "The spa pump is
+on.", "The pump was already running at Pool (2850 rpm)." — for a voice client
+to say as it is. A `sent-unconfirmed` sentence says the change was sent, never
+that it happened.
 
 ## Setup
 

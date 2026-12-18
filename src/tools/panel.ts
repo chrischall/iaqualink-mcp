@@ -16,7 +16,7 @@
  */
 import type { McpServer, ServerContext } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { CONFIRM_FLOW_SENTENCE, McpToolError, confirmTokenParam, confirmWrite, minifiedResult, toolAnnotations } from '@chrischall/mcp-utils';
+import { CONFIRM_FLOW_SENTENCE, McpToolError, confirmTokenParam, confirmWrite, toolAnnotations, writeResult } from '@chrischall/mcp-utils';
 import {
   PANEL_DAYS,
   addSchedule,
@@ -25,6 +25,7 @@ import {
   readSchedules,
   sameList,
   to12,
+  type PanelDay,
   type PanelSchedule,
   type Target,
 } from '../rs-panel.js';
@@ -49,6 +50,28 @@ const showPlanned = (l: Planned[]) => l.map((s) => ({ circuit: s.circuit, start:
 function plannedOf(circuit: string, start: string, stop: string, days: string): Planned {
   return { circuit, days, display: { start: to12(start).display, stop: to12(stop).display } };
 }
+
+/** Run days as a person says them. */
+const DAYS_SPOKEN: Record<PanelDay, string> = {
+  All: 'every day',
+  M: 'on Mondays',
+  Tu: 'on Tuesdays',
+  W: 'on Wednesdays',
+  Th: 'on Thursdays',
+  F: 'on Fridays',
+  Sa: 'on Saturdays',
+  Su: 'on Sundays',
+  Wkdays: 'on weekdays',
+  Wkends: 'on weekends',
+};
+
+/** "Cleaner program from 8:00 AM to 8:30 AM on weekends" — the circuit's panel label, never the page/row. */
+const programOf = (circuit: string, p: Planned, days: PanelDay) => `${circuit} program from ${p.display.start} to ${p.display.stop} ${DAYS_SPOKEN[days]}`;
+
+/** "a Cleaner program", "an Air Blower program". */
+const aProgram = (program: string, capital = false) => `${capital ? 'A' : 'a'}${/^[aeiou]/i.test(program) ? 'n' : ''} ${program}`;
+
+const NOT_SHOWN = "but the panel's schedule doesn't show the change yet";
 
 const UNVERIFIED_NOTE =
   'WebTouch writes follow the live capture of 2026-10-11 on an RS panel; trust the result only when status is "confirmed" (the re-read list matches).';
@@ -99,6 +122,7 @@ export function registerPanelTools(server: McpServer, deps: Deps): void {
       before: PanelSchedule[];
       after: Planned[];
       run: (s: WebTouchSession) => Promise<PanelSchedule[]>;
+      spoken: { confirmed: string; unconfirmed: string };
     },
   ) {
     const gate = await confirmWrite(ctx, {
@@ -116,8 +140,9 @@ export function registerPanelTools(server: McpServer, deps: Deps): void {
     if (gate) return gate;
     const verified = await panel(serial, p.run);
     const ok = sameList(verified, p.after);
-    return minifiedResult({
+    return writeResult({
       status: ok ? 'confirmed' : 'sent-unconfirmed',
+      spoken: ok ? p.spoken.confirmed : p.spoken.unconfirmed,
       serial,
       before: p.before.map(showSchedule),
       expected: showPlanned(p.after),
@@ -156,8 +181,16 @@ export function registerPanelTools(server: McpServer, deps: Deps): void {
       if (start === stop) throw new McpToolError('Start and stop are the same time; give a program that runs.');
       const before = await readIaquaList(serial);
       const add = plannedOf(circuit.trim(), start, stop, days);
-      if (before.some((s) => sameList([s], [add]))) {
-        return minifiedResult({ status: 'unchanged', serial, note: 'The panel already has exactly this program — nothing was pressed.', schedules: before.map(showSchedule) });
+      const program = programOf(circuit.trim(), add, days);
+      const there = before.find((s) => sameList([s], [add]));
+      if (there) {
+        return writeResult({
+          status: 'unchanged',
+          spoken: `${aProgram(programOf(there.circuit, add, days), true)} was already on the panel.`,
+          serial,
+          note: 'The panel already has exactly this program — nothing was pressed.',
+          schedules: before.map(showSchedule),
+        });
       }
       return gateAndRun(ctx, serial, {
         tool: 'iaqualink_add_schedule',
@@ -169,6 +202,7 @@ export function registerPanelTools(server: McpServer, deps: Deps): void {
         before,
         after: [...before, add],
         run: (s) => addSchedule(s, { circuit: circuit.trim(), start, stop, days }, before),
+        spoken: { confirmed: `Added ${aProgram(program)}.`, unconfirmed: `${aProgram(program, true)} was sent, ${NOT_SHOWN}.` },
       });
     }),
   );
@@ -198,8 +232,15 @@ export function registerPanelTools(server: McpServer, deps: Deps): void {
       const hit = findTarget(before, { page, row, circuit, start, stop, days });
       const next = plannedOf(hit.circuit, newStart ?? start, newStop ?? stop, newDays ?? days);
       if (next.display.start === next.display.stop) throw new McpToolError('Start and stop would be the same time; give a program that runs.');
+      const window = `from ${next.display.start} to ${next.display.stop} ${DAYS_SPOKEN[newDays ?? days]}`;
       if (sameList([next], [hit])) {
-        return minifiedResult({ status: 'unchanged', serial, note: 'The program already has these times and days — nothing was pressed.', schedule: showSchedule(hit) });
+        return writeResult({
+          status: 'unchanged',
+          spoken: `The ${hit.circuit} program was already set to run ${window}.`,
+          serial,
+          note: 'The program already has these times and days — nothing was pressed.',
+          schedule: showSchedule(hit),
+        });
       }
       const target: Target = { page, row };
       return gateAndRun(ctx, serial, {
@@ -222,6 +263,10 @@ export function registerPanelTools(server: McpServer, deps: Deps): void {
             },
             before,
           ),
+        spoken: {
+          confirmed: `The ${hit.circuit} program now runs ${window}.`,
+          unconfirmed: `The ${hit.circuit} program was told to run ${window}, ${NOT_SHOWN}.`,
+        },
       });
     }),
   );
@@ -249,6 +294,10 @@ export function registerPanelTools(server: McpServer, deps: Deps): void {
         before,
         after: before.filter((s) => s !== hit),
         run: (s) => deleteSchedule(s, { page, row }, before),
+        spoken: {
+          confirmed: `Deleted the ${programOf(hit.circuit, hit, days)}.`,
+          unconfirmed: `The ${programOf(hit.circuit, hit, days)} was sent for deletion, ${NOT_SHOWN}.`,
+        },
       });
     }),
   );

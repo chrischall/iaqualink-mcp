@@ -35,7 +35,8 @@ import {
   type ExoSchedule,
 } from '../schedules.js';
 import { execute, exoRequest, type Plan } from './control.js';
-import { readSchedules } from '../rs-panel.js';
+import { readSchedules, to12 } from '../rs-panel.js';
+import { stateSpoken, switchSpoken } from './spoken.js';
 import { withPanel } from '../webtouch.js';
 import { showSchedule } from './panel.js';
 import { SWITCH_META, SYSTEM_LOOKUP_META } from './hints.js';
@@ -237,6 +238,8 @@ export function registerScheduleTools(server: McpServer, deps: Deps): void {
         },
       };
       const previous = exoState(s);
+      const subject = s.device ? `The ${s.device} timer` : 'The timer';
+      const window = `run from ${to12(next.start).display} to ${to12(next.stop).display}${keepRpm !== undefined ? ` at ${keepRpm} rpm` : ''}`;
       const plan: Plan = {
         tool: 'iaqualink_set_schedule',
         action: 'iaqualink.schedule.set',
@@ -244,6 +247,7 @@ export function registerScheduleTools(server: McpServer, deps: Deps): void {
           ? `Run ${s.device ?? s.id} (${s.id}) ${next.start}–${next.stop}${rpm !== undefined ? ` at ${rpm} rpm` : ''}`
           : `Disable ${s.device ?? s.id} (${s.id})`,
         target: s.id,
+        spoken: next.enabled ? stateSpoken('exo', subject, `set to ${window}`, `to ${window}`) : switchSpoken('exo', subject, false),
         previous,
         requested,
         unchanged: JSON.stringify(previous) === JSON.stringify(requested),

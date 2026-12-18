@@ -26,10 +26,11 @@ import {
   confirmTokenParam,
   confirmWrite,
   messageOf,
-  minifiedResult,
   toolAnnotations,
   verifyAfterWrite,
+  writeResult,
   type ConfirmWriteRequest,
+  type WriteResultFields,
 } from '@chrischall/mcp-utils';
 import type { RawStatus } from '../client.js';
 import {
@@ -45,6 +46,7 @@ import {
 } from '../iaqua.js';
 import { EXO_EQUIPMENT, exoDesired, exoObserved, parseShadow, type ExoWrite } from '../exo.js';
 import { SWITCH_META } from './hints.js';
+import { levelSpoken, switchSpoken, type Spoken } from './spoken.js';
 import { serialArgFor, withSystem } from './systems.js';
 import type { Deps } from './deps.js';
 
@@ -72,6 +74,8 @@ export interface Plan {
   /** Whether an observed value proves the write. Defaults to deep equality with `requested`. */
   settled?: (observed: unknown) => boolean;
   note?: string;
+  /** What the write came to, for a person: one sentence per status, by the equipment's human label. */
+  spoken: Spoken;
 }
 
 export const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -96,7 +100,7 @@ export async function execute(
 ) {
   const base = { serial, target: plan.target, requested: plan.requested, previous: plan.previous };
   if (plan.unchanged) {
-    return minifiedResult({ status: 'unchanged', ...base, note: 'Already in the requested state — nothing was sent.' });
+    return writeResult({ status: 'unchanged', spoken: plan.spoken.unchanged, ...base, note: 'Already in the requested state — nothing was sent.' });
   }
   const gate = await confirmWrite(ctx, {
     tool: plan.tool,
@@ -126,8 +130,9 @@ export async function execute(
     isSettled: settled,
     ...deps.timing[kind],
   });
-  const result: Record<string, unknown> = {
+  const result: WriteResultFields & Record<string, unknown> = {
     status: v.settled ? 'confirmed' : 'sent-unconfirmed',
+    spoken: v.settled ? plan.spoken.confirmed : plan.spoken.unconfirmed,
     ...base,
     observed: v.snapshot,
     verification: { outcome: v.outcome, reads: v.attempts, elapsedMs: v.elapsedMs },
@@ -141,10 +146,17 @@ export async function execute(
         : 'iAqualink accepted the command, but a re-read did not show the change yet. Check again with iaqualink_get_status before retrying — these commands are toggles, so a blind retry could undo it.');
   }
   if (plan.note) result.caveat = plan.note;
-  return minifiedResult(result);
+  return writeResult(result);
 }
 
-function exoPlan(serial: string, w: ExoWrite, raw: Exo, meta: Pick<Plan, 'tool' | 'action' | 'summary' | 'target' | 'note'>, requested: number, deps: Deps): Plan {
+function exoPlan(
+  serial: string,
+  w: ExoWrite,
+  raw: Exo,
+  meta: Pick<Plan, 'tool' | 'action' | 'summary' | 'target' | 'note' | 'spoken'>,
+  requested: number,
+  deps: Deps,
+): Plan {
   const previous = exoObserved(parseShadow(raw.shadow), w);
   const desired = exoDesired(w);
   return {
@@ -195,6 +207,7 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
         action: 'iaqualink.equipment.set',
         summary: `Turn ${equipment.replace(/_/g, ' ')} ${on ? 'on' : 'off'}`,
         target: equipment,
+        spoken: switchSpoken(raw.kind, EQUIPMENT_SUBJECT[equipment], on),
       };
       let plan: Plan;
       if (raw.kind === 'iaqua') {
@@ -259,6 +272,7 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
           ...meta,
           summary: `Turn ${a.label} (aux ${a.aux}) ${on ? 'on' : 'off'}`,
           target: a.name,
+          spoken: switchSpoken('iaqua', a.label, on),
           previous: a.on,
           requested: on,
           unchanged: a.on === on,
@@ -274,7 +288,7 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
           serial,
           { kind: 'aux', name: a.name, on },
           raw,
-          { ...meta, summary: `Turn aux ${a.aux} ${on ? 'on' : 'off'}`, target: a.name },
+          { ...meta, summary: `Turn aux ${a.aux} ${on ? 'on' : 'off'}`, target: a.name, spoken: switchSpoken('exo', `Aux ${a.aux}`, on) },
           on ? 1 : 0,
           deps,
         );
@@ -326,6 +340,7 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
         plan = {
           ...meta,
           summary: `Set ${a.label} (aux ${a.aux}) to ${brightness}%`,
+          spoken: levelSpoken('iaqua', a.label, `${brightness}%`),
           previous: a.brightness,
           requested: brightness,
           unchanged: a.brightness === brightness,
@@ -348,6 +363,12 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
         plan = {
           ...meta,
           summary: `Set ${a.label} (aux ${a.aux}) to "${name}"`,
+          spoken: {
+            // Only the on/off state is read back, so a confirmed effect is said as done, not as showing.
+            confirmed: `${a.label} was set to ${name}.`,
+            unchanged: `${a.label} was already set to ${name}.`,
+            unconfirmed: `${a.label} was told to show ${name}, but the panel hasn't shown it yet.`,
+          },
           previous: { on: a.on },
           requested: { effect: name, on: id > 0 },
           // The current effect is not readable, so an effect change is always sent.
@@ -404,6 +425,7 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
         plan = {
           ...meta,
           summary: `Set ${Object.entries(requested).map(([k, t]) => `${k} to ${t}°${home.unit}`).join(' and ')}`,
+          spoken: setPointSpoken('iaqua', requested, home.unit),
           previous,
           requested,
           unchanged: same(previous, requested),
@@ -422,7 +444,7 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
           serial,
           { kind: 'set_point', value: pool! },
           raw,
-          { ...meta, summary: `Set the pool heating set point to ${pool}°C` },
+          { ...meta, summary: `Set the pool heating set point to ${pool}°C`, spoken: setPointSpoken('exo', { pool: pool! }, 'C') },
           pool!,
           deps,
         );
@@ -458,6 +480,7 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
           action: 'iaqualink.chlorinator.set',
           summary: `Set the chlorinator output to ${percent}%`,
           target: 'swc',
+          spoken: levelSpoken('exo', 'The chlorinator output', `${percent}%`),
           note: 'This write shape is inferred, not taken from iaqualink-py; trust it only if the re-read confirms it.',
         },
         percent,
@@ -466,6 +489,27 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
       return execute(ctx, deps, serial, 'exo', plan, { serial, percent }, confirmToken);
     }),
   );
+}
+
+/** Each switchable piece of equipment as a person names it. */
+const EQUIPMENT_SUBJECT: Record<(typeof IAQUA_EQUIPMENT)[number] | (typeof EXO_EQUIPMENT)[number], string> = {
+  pool_pump: 'The pool pump',
+  spa_pump: 'The spa pump',
+  pool_heater: 'The pool heater',
+  spa_heater: 'The spa heater',
+  solar_heater: 'The solar heater',
+  filter_pump: 'The filter pump',
+  production: 'Chlorine production',
+  boost: 'Boost mode',
+  low: 'Low-output mode',
+  heating: 'Heating',
+};
+
+/** "The pool heater is set to 86°F and the spa heater to 100°F." */
+function setPointSpoken(kind: RawStatus['kind'], requested: { pool?: number; spa?: number }, unit: string): Spoken {
+  const [first, ...rest] = Object.entries(requested).map(([k, t]) => [`${k} heater`, `${t}°${unit}`] as const);
+  const more = rest.map(([what, to]) => ` and the ${what} to ${to}`).join('');
+  return levelSpoken(kind, `The ${first![0]}`, first![1], more);
 }
 
 /** The command iaqualink-py sends to switch an aux on/off, by its kind. */
