@@ -13,10 +13,11 @@
  */
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { CONFIRM_FLOW_SENTENCE, McpToolError, confirmTokenParam, confirmWrite, minifiedResult, toolAnnotations } from '@chrischall/mcp-utils';
+import { CONFIRM_FLOW_SENTENCE, McpToolError, confirmTokenParam, confirmWrite, minifiedResult, toolAnnotations, writeResult } from '@chrischall/mcp-utils';
 import { readPumpSpeeds, selectPumpSpeed, setPumpSpeedRpm, type PumpSpeed, type PumpSpeeds } from '../rs-panel.js';
 import { withPanel, type WebTouchSession } from '../webtouch.js';
 import { SWITCH_META, SYSTEM_LOOKUP_META } from './hints.js';
+import { levelSpoken, stateSpoken } from './spoken.js';
 import { serialArgFor, withSystem } from './systems.js';
 import type { Deps } from './deps.js';
 
@@ -82,7 +83,8 @@ export function registerPumpTools(server: McpServer, deps: Deps): void {
       const target = find(before, serial, speed);
       const current = before.speeds.find((s) => s.active);
       const base = { serial, speed: target.label, previous: current?.label ?? null };
-      if (target.active) return minifiedResult({ status: 'unchanged', ...base, active: target.label, note: 'Already the running speed — nothing was pressed.' });
+      const spoken = stateSpoken('iaqua', 'The pump', `running at ${named(target)}`, `to run at ${target.label}`);
+      if (target.active) return writeResult({ status: 'unchanged', spoken: spoken.unchanged, ...base, active: target.label, note: 'Already the running speed — nothing was pressed.' });
       const gate = await confirmWrite(ctx, {
         tool: 'iaqualink_set_pump_speed',
         action: 'iaqualink.pump_speed.select',
@@ -98,8 +100,10 @@ export function registerPumpTools(server: McpServer, deps: Deps): void {
       if (gate) return gate;
       const after = await panel(serial, (s) => selectPumpSpeed(s, target.index, target.label));
       const active = activeOf(after);
-      return minifiedResult({
-        status: active === target.label ? 'confirmed' : 'sent-unconfirmed',
+      const ok = active === target.label;
+      return writeResult({
+        status: ok ? 'confirmed' : 'sent-unconfirmed',
+        spoken: ok ? spoken.confirmed : spoken.unconfirmed,
         ...base,
         active,
         speeds: after.speeds.map(show),
@@ -127,7 +131,8 @@ export function registerPumpTools(server: McpServer, deps: Deps): void {
       const target = find(before, serial, speed);
       const running = before.speeds.find((s) => s.active);
       const base = { serial, speed: target.label, previous: target.rpm };
-      if (target.rpm === rpm) return minifiedResult({ status: 'unchanged', ...base, rpm, note: 'Already at that RPM — nothing was pressed.' });
+      const spoken = levelSpoken('iaqua', `The ${target.label} pump speed`, `${rpm} rpm`);
+      if (target.rpm === rpm) return writeResult({ status: 'unchanged', spoken: spoken.unchanged, ...base, rpm, note: 'Already at that RPM — nothing was pressed.' });
       const gate = await confirmWrite(ctx, {
         tool: 'iaqualink_set_pump_speed_rpm',
         action: 'iaqualink.pump_speed.rpm',
@@ -153,7 +158,7 @@ export function registerPumpTools(server: McpServer, deps: Deps): void {
       const after = await panel(serial, (s) => setPumpSpeedRpm(s, target.index, target.label, rpm));
       const now = after.speeds.find((s) => s.index === target.index)!;
       const ok = now.rpm === rpm && activeOf(after) === (running?.label ?? activeOf(after));
-      return minifiedResult({ status: ok ? 'confirmed' : 'sent-unconfirmed', ...base, rpm: now.rpm, active: activeOf(after), speeds: after.speeds.map(show) });
+      return writeResult({ status: ok ? 'confirmed' : 'sent-unconfirmed', spoken: ok ? spoken.confirmed : spoken.unconfirmed, ...base, rpm: now.rpm, active: activeOf(after), speeds: after.speeds.map(show) });
     }),
   );
 }

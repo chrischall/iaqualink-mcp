@@ -93,6 +93,10 @@ Every write:
   apply changes asynchronously; tell the user and check `iaqualink_get_status`
   again later. **Do not blindly retry**: iAqua pump/heater/aux commands are
   toggles.
+- **Says what it came to.** The result's `spoken` is one sentence for the
+  person, by the equipment's name ("The spa pump is on.", "Cleaner was told to
+  turn on, but the panel hasn't shown it yet.") — relay it rather than
+  rephrasing the state. `note` is advice for you, not for the user.
 
 Notes:
 
