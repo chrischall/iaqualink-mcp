@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/chrischall/iaqualink-mcp/compare/v0.4.0...v0.5.0) (2026-12-18)
+
+
+### Features
+
+* answer "is the spa on?" with a brief view of what is on or off now ([#43](https://github.com/chrischall/iaqualink-mcp/issues/43)) ([4fea69c](https://github.com/chrischall/iaqualink-mcp/commit/4fea69c2c7a5cc600ef92464fc0cdfd9992d3468))
+
 ## [0.4.0](https://github.com/chrischall/iaqualink-mcp/compare/v0.3.2...v0.4.0) (2026-12-18)
 
 
