@@ -50,7 +50,11 @@ export class FakeIaqualink {
   shadow: Json = exoShadow();
   devices: Json[] = structuredClone(DEVICES);
   homeStatus = 'Online';
+  /** The devices screen's own status; undefined = the same as the home screen's. */
+  devicesStatus: string | undefined;
   scale = 'F';
+  /** '' is a panel that answers before it has populated its state. */
+  systemType = '0';
   /** When true, eXO desired writes are accepted but never reach `reported`. */
   exoLag = false;
   /** When true, iAqua commands answer 200 but change nothing. */
@@ -222,7 +226,7 @@ export class FakeIaqualink {
   }
 
   private homeBody() {
-    return { ...this.homeExtras, ...homeScreen(this.home, { status: this.homeStatus, scale: this.scale }) };
+    return { ...this.homeExtras, ...homeScreen(this.home, { status: this.homeStatus, scale: this.scale, systemType: this.systemType }) };
   }
 
   private scheduleBody(): Json {
@@ -252,7 +256,7 @@ export class FakeIaqualink {
 
   private iaqua(q: URLSearchParams, endpoint: string): Response {
     const cmd = q.get('command') ?? '';
-    const devicesBody = () => devicesScreen(this.aux, { status: this.homeStatus });
+    const devicesBody = () => devicesScreen(this.aux, { status: this.devicesStatus ?? this.homeStatus });
     if (/schedule|master_device/.test(cmd)) {
       if (endpoint !== this.scheduleEndpoint) return this.reply(200, { message: 'unknown command' });
       return this.scheduleCommand(cmd);

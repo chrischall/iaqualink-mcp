@@ -46,7 +46,7 @@ import {
 } from '../iaqua.js';
 import { EXO_EQUIPMENT, exoDesired, exoObserved, parseShadow, type ExoWrite } from '../exo.js';
 import { SWITCH_META } from './hints.js';
-import { levelSpoken, switchSpoken, type Spoken } from './spoken.js';
+import { EQUIPMENT_SUBJECT, levelSpoken, switchSpoken, type Spoken } from './spoken.js';
 import { serialArgFor, withSystem } from './systems.js';
 import type { Deps } from './deps.js';
 
@@ -490,20 +490,6 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
     }),
   );
 }
-
-/** Each switchable piece of equipment as a person names it. */
-const EQUIPMENT_SUBJECT: Record<(typeof IAQUA_EQUIPMENT)[number] | (typeof EXO_EQUIPMENT)[number], string> = {
-  pool_pump: 'The pool pump',
-  spa_pump: 'The spa pump',
-  pool_heater: 'The pool heater',
-  spa_heater: 'The spa heater',
-  solar_heater: 'The solar heater',
-  filter_pump: 'The filter pump',
-  production: 'Chlorine production',
-  boost: 'Boost mode',
-  low: 'Low-output mode',
-  heating: 'Heating',
-};
 
 /** "The pool heater is set to 86°F and the spa heater to 100°F." */
 function setPointSpoken(kind: RawStatus['kind'], requested: { pool?: number; spa?: number }, unit: string): Spoken {

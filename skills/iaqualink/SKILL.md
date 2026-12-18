@@ -56,7 +56,9 @@ Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
    use its serial everywhere else.
 2. `iaqualink_get_status { serial }` → temperatures, set points, equipment
    states (`off` / `on` / `standby` / `enabled` = heating), aux circuits with
-   labels, lights, and chlorinator/chemistry where present. `view: "full"`
+   labels, lights, and chlorinator/chemistry where present. `view: "brief"`
+   is the short answer to "is the spa on?": one line per pump, heater, aux
+   circuit and light, on or off. `view: "full"`
    adds light effect lists and the raw entries; `view: "raw"` is iAqualink's
    own response.
 3. `iaqualink_healthcheck` when something fails: it says whether a sign-in is
@@ -167,9 +169,10 @@ Every tool that changes something is confirmation-gated. Asks the user to confir
 
 iAqualink is a member of the **home** group (mcp-host context groups): 18 of 19 tools carry `_meta.mint`; `iaqualink_healthcheck` carries none.
 
+- **Canonical read:** `iaqualink_get_status` answers **what's on now**.
 - Nothing here answers **what's new** or **what's due** or **what's on**.
 - Every other hinted tool, by intent:
-  - **lookup:** `iaqualink_list_systems`, `iaqualink_get_status`, `iaqualink_list_schedules`, `iaqualink_check_panel`, `iaqualink_list_onetouch`, `iaqualink_list_pump_speeds`
+  - **lookup:** `iaqualink_list_systems`, `iaqualink_list_schedules`, `iaqualink_check_panel`, `iaqualink_list_onetouch`, `iaqualink_list_pump_speeds`
   - **turn-on-off:** `iaqualink_set_equipment`, `iaqualink_set_aux`, `iaqualink_set_light`, `iaqualink_set_temperature`, `iaqualink_set_chlorinator`, `iaqualink_set_schedule`, `iaqualink_set_onetouch`, `iaqualink_set_pump_speed`, `iaqualink_set_pump_speed_rpm`
   - **change:** `iaqualink_add_schedule`, `iaqualink_edit_schedule`, `iaqualink_delete_schedule`
 <!-- /fleet:context-groups -->
