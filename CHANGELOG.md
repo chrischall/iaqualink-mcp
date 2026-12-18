@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/chrischall/iaqualink-mcp/compare/v0.3.2...v0.4.0) (2026-12-18)
+
+
+### Features
+
+* say what each write came to in a spoken sentence ([#41](https://github.com/chrischall/iaqualink-mcp/issues/41)) ([35b4a71](https://github.com/chrischall/iaqualink-mcp/commit/35b4a7179a3e53290dc3aa3abf825cc012653ca5))
+
 ## [0.3.2](https://github.com/chrischall/iaqualink-mcp/compare/v0.3.1...v0.3.2) (2026-12-16)
 
 
