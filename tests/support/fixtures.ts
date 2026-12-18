@@ -64,13 +64,13 @@ export const IAQUA_HOME_STATE: HomeState = {
   is_icl_present: 'absent',
 };
 
-export function homeScreen(state: HomeState, opts: { status?: string; scale?: string } = {}) {
+export function homeScreen(state: HomeState, opts: { status?: string; scale?: string; systemType?: string } = {}) {
   return {
     message: '',
     home_screen: [
       { status: opts.status ?? 'Online' },
       { response: '' },
-      { system_type: '0' },
+      { system_type: opts.systemType ?? '0' },
       { temp_scale: opts.scale ?? 'F' },
       ...Object.entries(state).map(([k, v]) => ({ [k]: v })),
       // A structured entry the library skips (state is a dict/list).

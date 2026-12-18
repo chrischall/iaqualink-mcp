@@ -31,7 +31,7 @@ own discretion.
 | Tool | What it does | Annotation |
 | --- | --- | --- |
 | `iaqualink_list_systems` | Systems on the account and their serials | read |
-| `iaqualink_get_status` | Temperatures, set points, pumps, heaters, aux/lights, chlorinator, salinity/pH/ORP (`view`: compact · full · raw) | read |
+| `iaqualink_get_status` | Temperatures, set points, pumps, heaters, aux/lights, chlorinator, salinity/pH/ORP (`view`: compact · full · raw, or brief: what is on or off now, one line each) | read |
 | `iaqualink_healthcheck` | Whether a sign-in is configured and accepted | read |
 | `iaqualink_set_equipment` | Pool/spa pump, pool/spa/solar heater; eXO filter pump, production, boost, low, heating — on/off | write, not destructive |
 | `iaqualink_set_aux` | Aux circuit or light on/off (by number, `aux_<n>` or label) | write, not destructive |
@@ -56,7 +56,7 @@ names (e.g. "Pool", "Spa") as an enum, and every tool accepts a name or a
 serial — an unknown name is refused with the list of known systems. If the
 listing fails (no sign-in yet, iAqualink down, past 5 s), the argument is a
 plain serial and nothing else changes. Every tool also carries `_meta.mint`
-hints (domain `home`; `lookup` for reads, `turn-on-off` for the `set_*`
+hints (domain `home`; `whats-status` for the status read, `lookup` for the other reads, `turn-on-off` for the `set_*`
 switches, `change` for schedule edits) that mcp-host's context groups read and
 other clients ignore.
 

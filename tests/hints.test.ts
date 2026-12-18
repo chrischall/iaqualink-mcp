@@ -20,9 +20,10 @@ describe('_meta.mint hints', () => {
 
   it('sorts the tools into the decided intents', async () => {
     const report = mintHintReport((await served()) as unknown as ListedTool[], { prefix: 'iaqualink' });
-    expect(report.canonical).toEqual([]);
+    expect(report.canonical).toEqual(['iaqualink_get_status']);
     expect(Object.fromEntries(Object.entries(report.byIntent).map(([k, v]) => [k, [...v].sort()]))).toEqual({
-      lookup: ['iaqualink_check_panel', 'iaqualink_get_status', 'iaqualink_list_onetouch', 'iaqualink_list_pump_speeds', 'iaqualink_list_schedules', 'iaqualink_list_systems'],
+      'whats-status': ['iaqualink_get_status'],
+      lookup: ['iaqualink_check_panel', 'iaqualink_list_onetouch', 'iaqualink_list_pump_speeds', 'iaqualink_list_schedules', 'iaqualink_list_systems'],
       'turn-on-off': [
         'iaqualink_set_aux',
         'iaqualink_set_chlorinator',
@@ -40,7 +41,16 @@ describe('_meta.mint hints', () => {
 
   it('a system read names its serial as the subject', async () => {
     const tools = await served();
-    expect(tools.find((t) => t.name === 'iaqualink_get_status')?._meta?.mint?.subject).toBe('serial');
+    expect(tools.find((t) => t.name === 'iaqualink_list_schedules')?._meta?.mint).toEqual({ domain: 'home', intent: 'lookup', subject: 'serial' });
+  });
+
+  it('the status read is the one canonical read: what is on or off now, with no time window, per named system', async () => {
+    const tools = await served({ systems: [{ label: 'Pool', serial: 'IAQ123' }] });
+    expect(tools.filter((t) => t._meta?.mint?.canonical).map((t) => t.name)).toEqual(['iaqualink_get_status']);
+    const status = tools.find((t) => t.name === 'iaqualink_get_status')!;
+    expect(status._meta?.mint).toEqual({ domain: 'home', intent: 'whats-status', canonical: true, subject: 'serial', aliases: SWITCH_ALIASES });
+    expect(status.inputSchema.properties.serial.enum).toEqual(['Pool']);
+    expect(status.inputSchema.properties.view.enum).toEqual(['compact', 'full', 'raw', 'brief']);
   });
 
   it('marks every set_* tool as an on/off switch on the system, with the everyday words', async () => {
