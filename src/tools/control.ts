@@ -45,7 +45,7 @@ import {
   type AuxDevice,
 } from '../iaqua.js';
 import { EXO_EQUIPMENT, exoDesired, exoObserved, parseShadow, type ExoWrite } from '../exo.js';
-import { SWITCH_META } from './hints.js';
+import { EQUIPMENT_SWITCH_META, SWITCH_META } from './hints.js';
 import { EQUIPMENT_SUBJECT, levelSpoken, switchSpoken, type Spoken } from './spoken.js';
 import { serialArgFor, withSystem } from './systems.js';
 import type { Deps } from './deps.js';
@@ -192,7 +192,7 @@ export function registerControlTools(server: McpServer, deps: Deps): void {
         'Turn pool equipment on or off. iAqua (Jandy iAquaLink) systems: pool_pump, spa_pump, pool_heater, spa_heater, solar_heater. eXO salt chlorinators: filter_pump, production (chlorine generation), boost, low (low-output mode), heating. Reads the current state first and sends nothing if it already matches (iAqua commands are toggles); afterwards re-reads to confirm the change landed. ' +
         CONFIRM_FLOW_SENTENCE,
       annotations: toolAnnotations({ title: 'Switch pool equipment', readOnly: false, destructive: false, idempotent: true, openWorld: true }),
-      _meta: SWITCH_META,
+      _meta: EQUIPMENT_SWITCH_META,
       inputSchema: z.object({
         serial: serialArg,
         equipment: z.enum([...IAQUA_EQUIPMENT, ...EXO_EQUIPMENT]).describe('Which equipment to switch'),

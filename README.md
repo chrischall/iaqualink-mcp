@@ -58,7 +58,10 @@ listing fails (no sign-in yet, iAqualink down, past 5 s), the argument is a
 plain serial and nothing else changes. Every tool also carries `_meta.mint`
 hints (domain `home`; `whats-status` for the status read, `lookup` for the other reads, `turn-on-off` for the `set_*`
 switches, `change` for schedule edits) that mcp-host's context groups read and
-other clients ignore.
+other clients ignore. `iaqualink_set_equipment` also names its `equipment` and
+`on` arguments as a `switch`, so a host can build the call that turns a pump or
+heater on or off; no other write carries one (lights, set points, the
+chlorinator and aux circuits are not plain on/off switches of a fixed list).
 
 Every write has an inverse in this set and reaches no other person — except
 deleting a panel program, which the panel stores immediately with no undo, so

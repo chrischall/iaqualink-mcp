@@ -21,5 +21,18 @@ export const SYSTEM_LOOKUP_META = homeMeta('lookup', { subject: 'serial' });
 export const STATUS_META = homeMeta('whats-status', { canonical: true, subject: 'serial', aliases: SWITCH_ALIASES });
 /** An on/off or set-point write on one system. */
 export const SWITCH_META = homeMeta('turn-on-off', { subject: 'serial', aliases: SWITCH_ALIASES });
+/**
+ * The equipment switch (`iaqualink_set_equipment`): the one on/off write a host
+ * may build the call for, because a pump or a heater is switched back by the
+ * same call. `equipment` is a fixed enum of every switchable piece, and `on` a
+ * boolean. Lights (a dimmer or an effect), set points and the chlorinator's
+ * percentage are not switches of this kind, and aux circuits are named by
+ * free text, so they carry no `switch`.
+ */
+export const EQUIPMENT_SWITCH_META = homeMeta('turn-on-off', {
+  subject: 'serial',
+  aliases: SWITCH_ALIASES,
+  switch: { target: 'equipment', state: 'on' },
+});
 /** A write that edits a stored program rather than switching equipment. */
 export const CHANGE_META = homeMeta('change', { subject: 'serial' });
