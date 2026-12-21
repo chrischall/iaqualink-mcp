@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/chrischall/iaqualink-mcp/compare/v0.5.0...v0.6.0) (2026-12-21)
+
+
+### Features
+
+* **hints:** let a host switch pool equipment on or off from set_equipment ([#45](https://github.com/chrischall/iaqualink-mcp/issues/45)) ([dc43ae7](https://github.com/chrischall/iaqualink-mcp/commit/dc43ae7edc923dfea84bfdb3b4d82c13ccbb1476))
+
 ## [0.5.0](https://github.com/chrischall/iaqualink-mcp/compare/v0.4.0...v0.5.0) (2026-12-18)
 
 
