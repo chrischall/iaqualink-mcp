@@ -24,9 +24,8 @@ describe('mint.yaml', () => {
     expect(section('auth')).toMatch(/name: IAQUALINK_PASSWORD[\s\S]*?type: password/);
   });
 
-  it('keeps no state on disk', () => {
-    expect(code).not.toMatch(/^state:/m);
-    expect(code).not.toMatch(/dataDir/);
+  it('keeps a data dir, for the saved sign-in', () => {
+    expect(code).toMatch(/^state:\n  dataDir: true$/m);
   });
 
   it('never names an auth field as a host-set env var', () => {
