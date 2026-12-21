@@ -104,6 +104,8 @@ npm i -g @chrischall/iaqualink-mcp
 | --- | --- | --- |
 | `IAQUALINK_EMAIL` | for every tool | Your iAqualink app sign-in email |
 | `IAQUALINK_PASSWORD` | for every tool | Your iAqualink password (not trimmed) |
+| `IAQUALINK_SESSION_CACHE` | no | `false` keeps the sign-in in memory only. Default on: the session tokens are saved so a restart does not log in again |
+| `IAQUALINK_SESSION_FILE` | no | Where they are saved. Default `$MCP_DATA_DIR/.iaqualink-mcp/session.json`, else under `$HOME`; written 0600, bound to the email and password, never holding the password |
 | `IAQUALINK_STATUS_CACHE_SECONDS` | no | Seconds a status read is reused (default 5; 0 disables) |
 | `IAQUALINK_WEBTOUCH_STREAM_HOSTS` | no | Extra hosts (comma-separated) the WebTouch display stream may come from; default only `prm.iaqualink.net` |
 | `IAQUALINK_VERIFY_TIMEOUT_MS` | no | Milliseconds a write re-reads to confirm the change before reporting `sent-unconfirmed`, for iAqua and eXO alike (positive integer; default 15000 iAqua, 30000 eXO) |
@@ -125,9 +127,9 @@ connector's authorize page (each person signs in as themselves), egress to
 exactly `prod.zodiac-io.com`, `r-api.iaqualink.net`, `p-api.iaqualink.net`
 (iQ20 probe only) and `prm.iaqualink.net` (WebTouch, and the iQ20 probe); the
 WebTouch display stream is refused on any other host unless it is added to
-`IAQUALINK_WEBTOUCH_STREAM_HOSTS` (and egress). No persistent
-state — the session lives in memory and one sign-in rebuilds it after a cold
-start.
+`IAQUALINK_WEBTOUCH_STREAM_HOSTS` (and egress). The data dir holds the
+saved sign-in, so a cold start reuses the session (or renews it with its
+refresh token) rather than logging in again.
 
 ## Skills
 

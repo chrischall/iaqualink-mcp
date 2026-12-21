@@ -66,6 +66,18 @@ env:
       it reports sent-unconfirmed, for iAqua and eXO alike (a positive integer;
       default 15000 iAqua, 30000 eXO). Set it below a caller's own per-call
       budget so a write answers inside it.
+  - name: IAQUALINK_SESSION_CACHE
+    required: false
+    help: >-
+      Set to false to keep the sign-in in memory only, so every process start
+      logs in again. Default on: the session tokens are saved under the data
+      dir, bound to the credentials that made them, and never hold the
+      password.
+  - name: IAQUALINK_SESSION_FILE
+    required: false
+    help: >-
+      Absolute path for the saved sign-in. Defaults to
+      $MCP_DATA_DIR/.iaqualink-mcp/session.json.
   - name: MCP_CONFIRM_MODE
     required: false
     help: >-
@@ -78,9 +90,13 @@ env:
     required: false
     help: Set to off to skip the confirmation prompt even on clients that declare elicitation support.
 
-# No `state` block: nothing needs to persist. The session tokens and the
-# status cache live in memory and are rebuilt by one sign-in after a cold
-# start, so a scale-to-zero restart costs a single login, not a re-enrolment.
+state:
+  dataDir: true
+  reason: >-
+    The session tokens are saved here (IAQUALINK_SESSION_CACHE), so a cold
+    start reuses them, or renews them with the saved refresh token, instead of
+    posting the password again: repeated logins are how a Zodiac account gets
+    locked. The status cache stays in memory.
 
 egress:
   # Exactly the hosts the server fetches (src/client.ts):

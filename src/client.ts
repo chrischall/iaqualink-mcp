@@ -48,6 +48,8 @@ import {
   type EnvSource,
   type Throttle,
 } from '@chrischall/mcp-utils';
+import type { PersistedCookieSession, SyncStatePersistence } from '@chrischall/mcp-utils/session';
+import { reportCacheWriteFailure, type StoredSession } from './session-cache.js';
 
 /** The mobile app's public API key, as shipped in iaqualink-py's const.py. */
 export const API_KEY = 'EOOEMOW4YR6QNB07';
@@ -138,15 +140,14 @@ export interface ClientOptions {
   minIntervalMs?: number;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
+  /**
+   * Where the session is kept between restarts (`createSessionCache`), or
+   * `null`/absent to keep it in memory only.
+   */
+  persistence?: SyncStatePersistence<PersistedCookieSession<StoredSession>> | null;
 }
 
-interface Session {
-  sessionId: string;
-  authToken: string;
-  userId: string;
-  idToken: string;
-  refreshToken: string;
-}
+type Session = StoredSession;
 
 /** A 401 (or the devices.json 404 iaqualink-py maps to one) — internal signal for the reauth path. */
 class AuthExpired extends Error {
@@ -193,6 +194,9 @@ export class IaqualinkClient {
   private readonly streamHosts: string[];
   /** One mcp-utils API client per origin (the server talks to several hosts). */
   private readonly apis = new Map<string, ApiClient>();
+  private readonly persistence: SyncStatePersistence<PersistedCookieSession<StoredSession>> | null;
+  /** The saved session is read once per process; after that memory is the truth. */
+  private restored = false;
 
   private session: Session | undefined;
   private authInFlight: Promise<Session> | undefined;
@@ -216,6 +220,7 @@ export class IaqualinkClient {
     this.throttle = createThrottle({ minIntervalMs: opts.minIntervalMs ?? 250 });
     const extra = readEnvVar('IAQUALINK_WEBTOUCH_STREAM_HOSTS', { env }) ?? '';
     this.streamHosts = [...WEBTOUCH_STREAM_HOSTS, ...extra.split(',').map((h) => h.trim().toLowerCase()).filter(Boolean)];
+    this.persistence = opts.persistence ?? null;
   }
 
   /** Where the credential came from — never its value. */
@@ -336,7 +341,42 @@ export class IaqualinkClient {
       idToken: String(d!.userPoolOAuth!.IdToken),
       refreshToken: typeof refresh === 'string' && refresh ? refresh : refreshFallback,
     };
+    this.save(this.session);
     return this.session;
+  }
+
+  /**
+   * The session an earlier run saved, read at most once per process. Used as
+   * is: a 401 on it takes the ordinary path (refresh, then one login).
+   */
+  private restore(): Session | undefined {
+    if (this.restored) return undefined;
+    this.restored = true;
+    const rec = this.persistence?.load();
+    if (!rec) return undefined;
+    this.session = rec.session;
+    return this.session;
+  }
+
+  /** Save a fresh or refreshed session. A failed write is reported, never fatal. */
+  private save(session: Session): void {
+    // A login settles the restore question: a file this run never read must
+    // not be read back later over the session just minted.
+    this.restored = true;
+    try {
+      this.persistence?.save({ session: { ...session }, sessionAt: this.now() });
+    } catch (err) {
+      reportCacheWriteFailure(err);
+    }
+  }
+
+  /** Delete the saved session: the password behind it was refused. */
+  private forget(): void {
+    try {
+      this.persistence?.clear();
+    } catch (err) {
+      reportCacheWriteFailure(err);
+    }
   }
 
   private async login(): Promise<Session> {
@@ -358,6 +398,7 @@ export class IaqualinkClient {
             'Check IAQUALINK_EMAIL / IAQUALINK_PASSWORD (or reconnect the connector with the right sign-in). ' +
             'This server will not try the same password again until it restarts, so repeated failures cannot lock the account.',
         });
+        this.forget();
         throw this.loginRefusal;
       }
       throw err;
@@ -395,7 +436,7 @@ export class IaqualinkClient {
    * 401 after a fresh session is reported, never retried again.
    */
   private async withSession<T>(call: (s: Session) => Promise<T>, opts: { reauth?: boolean } = {}): Promise<T> {
-    const session = this.session ?? (await this.authenticate());
+    const session = this.session ?? this.restore() ?? (await this.authenticate());
     try {
       return await call(session);
     } catch (err) {

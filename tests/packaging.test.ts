@@ -32,7 +32,10 @@ describe('environment variables', () => {
       .filter((f) => String(f).endsWith('.ts'))
       .map((f) => readFileSync(join(ROOT, 'src', String(f)), 'utf8'))
       .join('\n');
-    const read = [...new Set([...src.matchAll(/'(IAQUALINK_[A-Z_]+)'/g)].map((m) => m[1]!))].sort();
+    // createEnvSessionCache reads <envPrefix>_SESSION_CACHE and _SESSION_FILE,
+    // names the lint follows through its literal `envPrefix`.
+    const cacheVars = /envPrefix: 'IAQUALINK'/.test(src) ? ['IAQUALINK_SESSION_CACHE', 'IAQUALINK_SESSION_FILE'] : [];
+    const read = [...new Set([...[...src.matchAll(/'(IAQUALINK_[A-Z_]+)'/g)].map((m) => m[1]!), ...cacheVars])].sort();
     expect(read.length).toBeGreaterThan(0);
     const manifestEnv = Object.keys(json('manifest.json').server.mcp_config.env).sort();
     const serverEnv = (json('server.json').packages as Array<{ environmentVariables: Array<{ name: string }> }>)

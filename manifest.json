@@ -35,6 +35,8 @@
       "env": {
         "IAQUALINK_EMAIL": "${user_config.iaqualink_email}",
         "IAQUALINK_PASSWORD": "${user_config.iaqualink_password}",
+        "IAQUALINK_SESSION_CACHE": "${user_config.iaqualink_session_cache}",
+        "IAQUALINK_SESSION_FILE": "${user_config.iaqualink_session_file}",
         "IAQUALINK_STATUS_CACHE_SECONDS": "${user_config.iaqualink_status_cache_seconds}",
         "IAQUALINK_WEBTOUCH_STREAM_HOSTS": "${user_config.iaqualink_webtouch_stream_hosts}",
         "IAQUALINK_VERIFY_TIMEOUT_MS": "${user_config.iaqualink_verify_timeout_ms}"
@@ -54,6 +56,18 @@
       "description": "Your iAqualink password (needed by every tool; the server starts without it and reports it missing on first use)",
       "required": false,
       "sensitive": true
+    },
+    "iaqualink_session_cache": {
+      "type": "string",
+      "title": "Session cache (optional)",
+      "description": "Set to false to keep the sign-in in memory only and sign in again on every process start. Defaults to enabled.",
+      "required": false
+    },
+    "iaqualink_session_file": {
+      "type": "string",
+      "title": "Session cache file (optional)",
+      "description": "Absolute path for the saved sign-in. Defaults to $MCP_DATA_DIR/.iaqualink-mcp/session.json (else under $HOME).",
+      "required": false
     },
     "iaqualink_status_cache_seconds": {
       "type": "string",

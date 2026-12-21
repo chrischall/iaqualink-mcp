@@ -14,6 +14,10 @@ true of this repo.
   README.md docs/ skills/ src/`.
 - Never auto-retry a login: `src/client.ts` latches a rejected password for the
   life of the process so repeated attempts cannot lock the account. Keep it.
+- The session tokens are saved across restarts (`src/session-cache.ts`, 0600
+  under `MCP_DATA_DIR`/`HOME`, bound to a salted digest of email + password).
+  A restored session takes the ordinary 401 path (refresh, then one login), and
+  the login latch clears the file.
 - iAqua pump/heater/aux commands are TOGGLES. Writes must read the current
   state, send only on a difference, and bind the confirm token's `revision` to
   that state (`src/tools/control.ts`).
