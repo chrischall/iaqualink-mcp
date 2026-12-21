@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/chrischall/iaqualink-mcp/compare/v0.6.0...v0.6.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **auth:** keep the sign-in across restarts instead of logging in each time ([#47](https://github.com/chrischall/iaqualink-mcp/issues/47)) ([97ae7db](https://github.com/chrischall/iaqualink-mcp/commit/97ae7dbaf3c9d717ed771570ba90c178604b7694))
+
 ## [0.6.0](https://github.com/chrischall/iaqualink-mcp/compare/v0.5.0...v0.6.0) (2026-12-21)
 
 
