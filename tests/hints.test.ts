@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { expectMintHintContract, mintHintReport, type ListedTool } from '@chrischall/mcp-utils/test';
+import { validateMintHint } from '@chrischall/mcp-utils/mint';
 import { setup } from './support/harness.js';
 
 type Listed = { name: string; inputSchema: { properties: Record<string, any> }; _meta?: { mint?: Record<string, any> } };
@@ -57,7 +58,29 @@ describe('_meta.mint hints', () => {
     const sets = (await served()).filter((t) => t.name.startsWith('iaqualink_set_'));
     expect(sets.length).toBe(9);
     for (const t of sets) {
-      expect(t._meta?.mint, t.name).toEqual({ domain: 'home', intent: 'turn-on-off', subject: 'serial', aliases: SWITCH_ALIASES });
+      const { switch: _switch, ...rest } = t._meta?.mint ?? {};
+      expect(rest, t.name).toEqual({ domain: 'home', intent: 'turn-on-off', subject: 'serial', aliases: SWITCH_ALIASES });
+    }
+  });
+
+  it('lets a host build the on/off call only for set_equipment: a pump or heater that the same call switches back', async () => {
+    const tools = await served({ systems: [{ label: 'Pool', serial: 'IAQ123' }] });
+    const withSwitch = tools.filter((t) => t._meta?.mint?.switch).map((t) => t.name);
+    expect(withSwitch).toEqual(['iaqualink_set_equipment']);
+    const equipment = tools.find((t) => t.name === 'iaqualink_set_equipment')!;
+    expect(equipment._meta?.mint?.switch).toEqual({ target: 'equipment', state: 'on' });
+    expect(equipment.inputSchema.properties.equipment.enum).toEqual([
+      'pool_pump', 'spa_pump', 'pool_heater', 'spa_heater', 'solar_heater',
+      'filter_pump', 'production', 'boost', 'low', 'heating',
+    ]);
+    expect(equipment.inputSchema.properties.on.type).toBe('boolean');
+    expect(Object.keys(equipment.inputSchema.properties).sort()).toEqual(['confirmToken', 'equipment', 'on', 'serial']);
+  });
+
+  it('the switch hint passes the contract check with and without a system listing', async () => {
+    for (const opts of [{}, { systems: [{ label: 'Pool', serial: 'IAQ123' }] }]) {
+      const t = (await served(opts)).find((x) => x.name === 'iaqualink_set_equipment')!;
+      expect(validateMintHint(t._meta?.mint, { inputProperties: t.inputSchema.properties, readOnly: false })).toEqual([]);
     }
   });
 
