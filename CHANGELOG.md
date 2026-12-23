@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.2](https://github.com/chrischall/iaqualink-mcp/compare/v0.6.1...v0.6.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** bump @chrischall/mcp-utils to 3.17.1 ([#51](https://github.com/chrischall/iaqualink-mcp/issues/51)) ([83bad54](https://github.com/chrischall/iaqualink-mcp/commit/83bad545c6a8cebf2ea174a35cbf37a90e60e62b))
+* **deps:** bump the MCP SDK to 2.6.0 ([#53](https://github.com/chrischall/iaqualink-mcp/issues/53)) ([003a3c0](https://github.com/chrischall/iaqualink-mcp/commit/003a3c0572bb99c69449d8bfb127e86a7726ac96))
+
 ## [0.6.1](https://github.com/chrischall/iaqualink-mcp/compare/v0.6.0...v0.6.1) (2026-12-21)
 
 
